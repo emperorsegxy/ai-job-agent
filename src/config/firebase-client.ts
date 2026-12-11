@@ -1,31 +1,62 @@
-import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, Auth } from 'firebase/auth';
+import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyFakeKeyForDevFallbackOnly12345',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'sharp-planck.firebaseapp.com',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'sharp-planck',
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'sharp-planck.appspot.com',
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '1012705184016',
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:1012705184016:web:1234567890abcdef'
-};
+// Static process.env.NEXT_PUBLIC_* access so Next.js inlines these in the client bundle.
+const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+const messagingSenderId = process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID;
+const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
 
-let app: FirebaseApp;
-
-if (!getApps().length) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
+function present(value: string | undefined): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
-export const isFirebaseClientConfigured: boolean = Boolean(
-  process.env.NEXT_PUBLIC_FIREBASE_API_KEY && 
-  process.env.NEXT_PUBLIC_FIREBASE_API_KEY !== 'AIzaSyFakeKeyForDevFallbackOnly12345' &&
-  process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim().length > 10
-);
+const hasFirebaseClientEnv =
+  present(apiKey) && present(authDomain) && present(projectId) && present(appId);
 
-export const auth: Auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let googleProvider: GoogleAuthProvider | null = null;
 
+if (hasFirebaseClientEnv) {
+  try {
+    const firebaseConfig: FirebaseOptions = {
+      apiKey,
+      authDomain,
+      projectId,
+      appId,
+    };
+    if (present(storageBucket)) firebaseConfig.storageBucket = storageBucket;
+    if (present(messagingSenderId)) firebaseConfig.messagingSenderId = messagingSenderId;
+
+    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    googleProvider = provider;
+  } catch (err) {
+    console.warn('Firebase client SDK did not initialize:', err);
+    app = null;
+    auth = null;
+    googleProvider = null;
+  }
+}
+
+export const isFirebaseClientConfigured = auth != null && googleProvider != null;
+
+/**
+ * Local demo auth is explicit and dev-only. It stays off in production and
+ * whenever the Firebase client SDK initialized from real NEXT_PUBLIC_FIREBASE_* values.
+ */
+export function isDemoAuthEnabled(): boolean {
+  return (
+    process.env.NEXT_PUBLIC_DEMO_AUTH === 'true' &&
+    process.env.NODE_ENV !== 'production' &&
+    !isFirebaseClientConfigured
+  );
+}
+
+export { app, auth, googleProvider };
 export default app;
