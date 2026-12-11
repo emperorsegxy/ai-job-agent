@@ -42,7 +42,7 @@ const forgotValidationSchema = Yup.object({
 });
 
 export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, isModal = false, onClose }) => {
-  const { signInWithEmail, signUpWithEmail, signInWithGoogle, sendPasswordReset, error, clearError } = useAuth();
+  const { signInWithEmail, signUpWithEmail, signInWithGoogle, sendPasswordReset, error, clearError, demoMode } = useAuth();
   
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [showPassword, setShowPassword] = useState(false);
@@ -157,6 +157,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, isModal = false, 
           >
             Create Account
           </button>
+        </div>
+      )}
+
+      {demoMode && (
+        <div className="auth-alert auth-alert-info" role="status">
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <FiAlertCircle /> Local demo auth is on. This browser session is not a Firebase account.
+          </span>
         </div>
       )}
 

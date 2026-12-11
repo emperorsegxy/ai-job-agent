@@ -197,14 +197,15 @@ The `dbService` (`src/config/firebase.ts`) is a dual-backend store with automati
 
 Collections: `profiles`, `jobs`, `applications`. Job statuses: `NEW › QUEUED › IN_PROGRESS › APPLIED`, plus `SKIPPED`, `REJECTED`, `FAILED`, `DRY_RUN_COMPLETED`, `MANUAL_APPLY`.
 
-`storage/temp/**` is gitignored. A local-session `localStorage` key persists the mock auth user.
+`storage/temp/**` is gitignored. Client sign-in does not use that file. A browser `localStorage` key (`ai_agent_dev_user`) is written only when local demo auth is explicitly enabled.
 
 ---
 
 ## Authentication
 
 - **Firebase Authentication** (client SDK) with email/password and Google sign-in (`src/context/auth-context.tsx`).
-- Backed by `firebase-client.ts`, which falls back to a **local dev user** when no real `NEXT_PUBLIC_FIREBASE_*` API key is configured — so the UI stays usable without Firebase.
+- `firebase-client.ts` initializes the client SDK only when `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, and `NEXT_PUBLIC_FIREBASE_APP_ID` are set. Missing values do not inject a placeholder Firebase project, and the app still builds and renders.
+- **Local demo auth** is off unless `NEXT_PUBLIC_DEMO_AUTH=true` in a non-production environment and the Firebase client variables are unset. Demo sessions live in `localStorage` (`ai_agent_dev_user`), are ignored once Firebase is configured, and are never created from a failed Firebase sign-in (wrong password, invalid email, API key errors, and the rest surface as errors).
 - The React dashboard gates views behind `AuthView`; the Express-served static `src/public/` dashboard is unauthenticated by design.
 
 ---
@@ -298,7 +299,13 @@ See `.env.template`:
 | `GEMINI_MODEL` | no | Optional override; otherwise uses cascade `gemini-3.1-flash-lite → 3.5-flash-lite → 3.5-flash`. |
 | `FIREBASE_SERVICE_ACCOUNT_PATH` | no | Server-side Firebase admin JSON. Empty → local JSON DB. |
 | `FIREBASE_STORAGE_BUCKET` | no | Firebase Storage bucket for uploads. |
-| `NEXT_PUBLIC_FIREBASE_*` | no | Client auth settings (API key, auth domain, project id, app id). Required for real auth; empty → dev/mock auth. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | no | Firebase web API key. Required with the other client vars below before real sign-in works. |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | no | Firebase auth domain, for example `your-project.firebaseapp.com`. |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | no | Firebase project id. |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | no | Optional client storage bucket. |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | no | Optional client messaging sender id. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | no | Firebase web app id. |
+| `NEXT_PUBLIC_DEMO_AUTH` | no | Set to `true` for local demo sign-in when Firebase client vars are unset. Ignored in production and ignored when Firebase is configured. |
 | `DRY_RUN` | no | `true`/`false` for the CLI harvest/scheduler scripts. |
 
 ---

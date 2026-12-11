@@ -1026,6 +1026,12 @@ main {
   color: #86efac;
 }
 
+.auth-alert-info {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #93c5fd;
+}
+
 .auth-footer {
   text-align: center;
   margin-top: 1.5rem;
